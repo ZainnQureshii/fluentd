@@ -198,6 +198,19 @@ class HTTPOutputTest < Test::Unit::TestCase
     assert_not_match(/Status code 503 is going to be removed/, d.instance.log.out.logs.join)
   end
 
+  data('user and password' => ['http://user:secret@127.0.0.1/test', '', true],
+       'user only' => ['http://user@127.0.0.1/test', '', true],
+       'user info and <auth>' => ['http://user:secret@127.0.0.1/test', "<auth>\n  username user\n  password pass\n</auth>", true],
+       'no user info' => ['http://127.0.0.1/test', '', false])
+  def test_configure_userinfo_warn(data)
+    endpoint, auth_conf, warned = data
+    d = create_driver("endpoint #{endpoint}\n#{auth_conf}")
+    logs = d.instance.log.out.logs.join
+    assert_equal([warned, false],
+                 [logs.include?('user info in endpoint is not used. Remove it from endpoint and use <auth> for authentication'),
+                  logs.include?('secret')])
+  end
+
   # Check if an exception is raised on not JSON format use
   data('not_json' => 'msgpack')
   def test_configure_with_json_array_err(format_type)
